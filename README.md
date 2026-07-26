@@ -10,11 +10,6 @@ The project integrates a **React + TypeScript** frontend with a **FastAPI** back
 
 With the rapid advancement of generative AI, distinguishing between authentic and AI-generated images has become increasingly challenging. TruthScan AI aims to address this problem by leveraging deep learning techniques to automate image authenticity detection.
 
-The application follows a client-server architecture:
-
-- The frontend handles image uploads and result visualization.
-- The backend preprocesses images and performs inference using a trained deep learning model.
-- Predictions are returned as JSON and displayed to the user with confidence scores.
 
 ---
 
