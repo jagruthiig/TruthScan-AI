@@ -1,0 +1,288 @@
+# 🛡️ TruthScan AI
+
+TruthScan AI is a Deep Learning-powered web application that classifies uploaded images as **Real** or **AI-Generated (Fake)**. The application provides a simple and intuitive interface where users can upload an image and receive an AI-based prediction along with confidence scores and class probabilities.
+
+The project integrates a **React + TypeScript** frontend with a **FastAPI** backend and a trained **TensorFlow/Keras** model to deliver real-time image classification through REST APIs.
+
+---
+
+# 📖 Overview
+
+With the rapid advancement of generative AI, distinguishing between authentic and AI-generated images has become increasingly challenging. TruthScan AI aims to address this problem by leveraging deep learning techniques to automate image authenticity detection.
+
+The application follows a client-server architecture:
+
+- The frontend handles image uploads and result visualization.
+- The backend preprocesses images and performs inference using a trained deep learning model.
+- Predictions are returned as JSON and displayed to the user with confidence scores.
+
+---
+
+# Features
+
+- Upload images directly from the browser
+- AI-powered Real vs Fake image classification
+- Confidence score calculation
+- Prediction probability for both classes
+- FastAPI REST API backend
+- Responsive React interface
+- Cross-Origin Resource Sharing (CORS) enabled
+- Modular frontend and backend architecture
+
+---
+
+# Technologies Used
+
+## Frontend
+
+- React
+- TypeScript
+- Vite
+- Tailwind CSS
+- HTML5
+- CSS3
+
+### Responsibilities
+
+- User Interface
+- Image Upload
+- API Communication
+- Display Prediction Results
+- Display Confidence Scores
+
+---
+
+## Backend
+
+- Python
+- FastAPI
+- Uvicorn
+- FastAPI CORS Middleware
+
+### Responsibilities
+
+- Receive uploaded images
+- Validate input
+- Image preprocessing
+- Load trained TensorFlow model
+- Run inference
+- Return JSON response
+
+---
+
+## Machine Learning
+
+- TensorFlow
+- Keras
+- Convolutional Neural Network (CNN)
+
+### Image Processing
+
+- OpenCV
+- NumPy
+- Pillow
+- MobileNetV2 `preprocess_input()`
+
+---
+
+#  System Architecture
+
+```
+                User
+                  │
+                  ▼
+        React Frontend (Vite)
+                  │
+      Upload Image (.jpg/.png)
+                  │
+                  ▼
+      FastAPI REST API (/predict)
+                  │
+                  ▼
+      Image Validation & Decoding
+                  │
+                  ▼
+      OpenCV Image Processing
+                  │
+                  ▼
+      Resize Image (128 × 128)
+                  │
+                  ▼
+ MobileNetV2 preprocess_input()
+                  │
+                  ▼
+ TensorFlow/Keras CNN Model
+                  │
+                  ▼
+ Prediction Score (0–1)
+                  │
+      ┌───────────┴───────────┐
+      ▼                       ▼
+    REAL                    FAKE
+                  │
+                  ▼
+ Confidence & Probability
+                  │
+                  ▼
+ JSON Response
+                  │
+                  ▼
+ React Displays Result
+```
+
+---
+
+# Model Prediction Pipeline
+
+The prediction process consists of the following steps:
+
+1. User uploads an image.
+2. FastAPI receives the uploaded image.
+3. OpenCV decodes the image into a NumPy array.
+4. The image is converted from BGR to RGB.
+5. The image is resized to **128 × 128** pixels.
+6. MobileNetV2 preprocessing is applied.
+7. The processed image is converted into a batch.
+8. The TensorFlow model performs inference.
+9. A prediction score between **0 and 1** is generated.
+10. The score is interpreted as:
+   - Score ≥ 0.5 → **REAL**
+   - Score < 0.5 → **FAKE**
+11. Confidence scores and probabilities are returned to the frontend.
+
+---
+
+# 📡 REST API
+
+## Health Check
+
+### GET /
+
+Returns the status of the API.
+
+Example Response
+
+```json
+{
+    "message": "Deepfake Detection API Running"
+}
+```
+
+---
+
+## Predict Image
+
+### POST /predict
+
+Uploads an image and returns the prediction.
+
+Request Type
+
+```
+multipart/form-data
+```
+
+Parameter
+
+| Name | Type |
+|------|------|
+| file | Image |
+
+Example Response
+
+```json
+{
+  "prediction": "REAL",
+  "confidence": 98.42,
+  "raw_score": 0.9842,
+  "real_probability": 98.42,
+  "fake_probability": 1.58
+}
+```
+
+---
+
+#  Installation
+
+## Clone Repository
+
+```bash
+git clone https://github.com/<username>/TruthScan-AI.git
+cd TruthScan-AI
+```
+
+---
+
+## Backend
+
+```bash
+cd backend
+
+python -m venv venv
+
+# Windows
+venv\Scripts\activate
+
+# Linux/macOS
+source venv/bin/activate
+
+pip install -r requirements.txt
+
+uvicorn main:app --reload
+```
+
+
+
+## Frontend
+
+```bash
+cd frontend
+
+npm install
+
+npm run dev
+```
+
+# Backend Requirements
+
+```
+fastapi
+uvicorn
+tensorflow
+opencv-python
+numpy
+python-multipart
+pillow
+```
+
+---
+
+# 🚀 Future Improvements
+
+- Improve model accuracy using a larger and more diverse dataset.
+- Fine-tune the CNN architecture.
+- Implement Explainable AI (Grad-CAM) to visualize prediction regions.
+- Support multiple image uploads.
+- Maintain prediction history.
+- Add authentication and user accounts.
+- Dockerize the application for easier deployment.
+- Deploy using cloud platforms such as Render or AWS.
+- Extend the system to detect AI-generated videos.
+
+
+
+---
+
+# 👨‍💻 Author
+
+**Jagruthi gadila**
+
+B.Tech – Artificial Intelligence
+
+Passionate about Artificial Intelligence, Machine Learning, Deep Learning, and building practical AI applications.
+
+---
+
+# 📄 License
+
+This project is licensed under the MIT License.
