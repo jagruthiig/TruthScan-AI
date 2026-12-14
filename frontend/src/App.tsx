@@ -12,7 +12,7 @@ export default function App() {
   const [scanLine, setScanLine] = useState(0);
 
   useEffect(() => {
-    let interval: any;
+    let interval: ReturnType<typeof setInterval> | undefined;
 
     if (isProcessing) {
       interval = setInterval(() => {
@@ -80,17 +80,16 @@ export default function App() {
       setConfidence(data.confidence);
       setRawScore(data.raw_score);
 
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-
       alert(
-        err?.message
+        err instanceof Error
           ? err.message
           : "Prediction Failed"
       );
+    } finally {
+      setIsProcessing(false);
     }
-
-    setIsProcessing(false);
   };
 
   const handleReset = () => {
