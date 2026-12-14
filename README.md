@@ -325,3 +325,24 @@ The API tests mock model inference and verify the response contract, invalid-ima
 ## Evaluation note
 
 A prediction confidence score is the model's output-derived score, not proof that an image is authentic. Before making performance claims, evaluate the model on a held-out dataset with documented provenance and report class-wise precision/recall, macro F1, ROC-AUC, a confusion matrix, and the train/test split strategy. The current repository does not publish those measured results.
+
+
+## Reproducible model evaluation
+
+The repository includes `backend/evaluate.py` for evaluating a trained model against a **held-out** image set. Keep training/validation images out of this evaluation directory. Organize the unseen test images as:
+
+```text
+backend/
+  dataset/
+    test/
+      FAKE/
+      REAL/
+```
+
+Install backend dependencies, then run from the `backend/` directory:
+
+```bash
+python evaluate.py --data-dir dataset/test --output reports/test-metrics.json
+```
+
+The report includes accuracy, REAL-class precision/recall/F1, ROC-AUC (when both classes are present), a labeled confusion matrix, and a class-wise classification report. The script does not train or modify the model. It reports measurements from the dataset you provide; no accuracy claim is made until you run it on a genuinely held-out, documented test set.
