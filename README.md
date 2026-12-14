@@ -281,3 +281,47 @@ Passionate about Artificial Intelligence, Machine Learning, Deep Learning, and b
 # 📄 License
 
 This project is licensed under the MIT License.
+
+## API configuration and safety
+
+The API accepts one image per request and limits uploads to **10 MiB** by default. Invalid image bytes return HTTP 415, empty uploads return HTTP 400, and oversized uploads return HTTP 413.
+
+Configure the API with environment variables before starting Uvicorn:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `TRUTHSCAN_ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated frontend origins allowed by CORS |
+| `MAX_UPLOAD_BYTES` | `10485760` | Maximum accepted upload size in bytes |
+
+For example, in Windows PowerShell:
+
+```powershell
+$env:TRUTHSCAN_ALLOWED_ORIGINS = "http://localhost:5173"
+$env:MAX_UPLOAD_BYTES = "10485760"
+uvicorn main:app --reload
+```
+
+The model is loaded lazily on the first prediction request. Use `GET /health` for a lightweight service/model-file check and `GET /docs` for the interactive OpenAPI documentation.
+
+## Tests and quality checks
+
+Run backend API tests from the backend directory:
+
+```bash
+python -m pip install -r requirements.txt
+python -m pytest -q
+```
+
+Run frontend checks from the frontend directory:
+
+```bash
+npm ci
+npm run lint
+npm run build
+```
+
+The API tests mock model inference and verify the response contract, invalid-image handling, empty uploads, and upload-size enforcement. They do **not** measure classifier accuracy.
+
+## Evaluation note
+
+A prediction confidence score is the model's output-derived score, not proof that an image is authentic. Before making performance claims, evaluate the model on a held-out dataset with documented provenance and report class-wise precision/recall, macro F1, ROC-AUC, a confusion matrix, and the train/test split strategy. The current repository does not publish those measured results.
