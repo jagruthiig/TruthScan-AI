@@ -1,14 +1,21 @@
-# 🛡️ TruthScan AI
+# TruthScan AI
 
-TruthScan AI is a Deep Learning-powered web application that classifies uploaded images as **Real** or **AI-Generated (Fake)**. The application provides a simple and intuitive interface where users can upload an image and receive an AI-based prediction along with confidence scores and class probabilities.
+[![CI](https://github.com/jagruthiig/TruthScan-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/jagruthiig/TruthScan-AI/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![React](https://img.shields.io/badge/Frontend-React%20%2B%20TypeScript-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![FastAPI](https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 
-The project integrates a **React + TypeScript** frontend with a **FastAPI** backend and a trained **TensorFlow/Keras** model to deliver real-time image classification through REST APIs.
+**TruthScan AI is a full-stack image-classification application that predicts whether an uploaded image belongs to the model's REAL or FAKE class.**
+
+It combines a React + TypeScript interface, a FastAPI inference service, and a trained TensorFlow/Keras model. The repository also includes API tests, CI checks, and a command-line evaluation script for measuring performance on a separately prepared held-out dataset.
+
+> Important: a model prediction or confidence score is not proof of image authenticity. No measured accuracy or benchmark is claimed in this repository because a documented, genuinely held-out evaluation dataset has not yet been reported.
 
 ---
 
 # 📖 Overview
 
-With the rapid advancement of generative AI, distinguishing between authentic and AI-generated images has become increasingly challenging. TruthScan AI aims to address this problem by leveraging deep learning techniques to automate image authenticity detection.
+Generative image tools make visual provenance harder to assess. This project explores a binary image-classification workflow; it should be treated as an educational detector, not a forensic verification system.
 
 
 ---
@@ -21,7 +28,10 @@ With the rapid advancement of generative AI, distinguishing between authentic an
 - Prediction probability for both classes
 - FastAPI REST API backend
 - Responsive React interface
-- Cross-Origin Resource Sharing (CORS) enabled
+- Configurable CORS allowlist and upload-size limit
+- Health endpoint and interactive API documentation
+- Automated backend tests and frontend lint/build checks
+- Held-out evaluation CLI with classification metrics
 - Modular frontend and backend architecture
 
 ---
@@ -202,13 +212,15 @@ Example Response
 ## Clone Repository
 
 ```bash
-git clone https://github.com/<username>/TruthScan-AI.git
+git clone https://github.com/jagruthiig/TruthScan-AI.git
 cd TruthScan-AI
 ```
 
 ---
 
 ## Backend
+
+Open a terminal at the repository root, then:
 
 ```bash
 cd backend
@@ -229,6 +241,8 @@ uvicorn main:app --reload
 
 
 ## Frontend
+
+Open a second terminal at the repository root, then:
 
 ```bash
 cd frontend
@@ -260,7 +274,6 @@ pillow
 - Support multiple image uploads.
 - Maintain prediction history.
 - Add authentication and user accounts.
-- Dockerize the application for easier deployment.
 - Deploy using cloud platforms such as Render or AWS.
 - Extend the system to detect AI-generated videos.
 
@@ -270,7 +283,7 @@ pillow
 
 # 👨‍💻 Author
 
-**Jagruthi gadila**
+**Jagruthi Gadila**
 
 B.Tech – Artificial Intelligence
 
@@ -281,6 +294,10 @@ Passionate about Artificial Intelligence, Machine Learning, Deep Learning, and b
 # 📄 License
 
 This project is licensed under the MIT License.
+
+## Configuration and runtime behavior
+
+The backend expects the trained model file at `backend/real_fake_detector.keras`. It is loaded lazily on the first prediction request and cached for later requests. Start the API from the `backend/` directory so the commands below resolve correctly.
 
 ## API configuration and safety
 
