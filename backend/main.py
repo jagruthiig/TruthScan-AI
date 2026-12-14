@@ -1,127 +1,113 @@
-from fastapi import FastAPI, UploadFile, File
-from fastapi.middleware.cors import CORSMiddleware
+"""FastAPI inference API for the TruthScan image classifier."""
 
-from tensorflow.keras.models import load_model
-from tensorflow.keras.applications.mobilenet_v2 import preprocess_input
+from functools import lru_cache
+import os
 
 import cv2
 import numpy as np
-import os
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from tensorflow.keras.applications.mobilenet_v2 import preprocess_input
+from tensorflow.keras.models import load_model
 
-app = FastAPI()
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MODEL_PATH = os.path.join(BASE_DIR, "real_fake_detector.keras")
+MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", 10 * 1024 * 1024))
+ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv(
+        "TRUTHSCAN_ALLOWED_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173",
+    ).split(",")
+    if origin.strip()
+]
 
-# Enable CORS
+app = FastAPI(
+    title="TruthScan AI API",
+    description="Image authenticity classification using a TensorFlow/Keras model.",
+    version="1.0.0",
+)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
-# --------------------------------
-# Load Model
-# --------------------------------
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-MODEL_PATH = os.path.join(
-    BASE_DIR,
-    "real_fake_detector.keras"
-)
+@lru_cache(maxsize=1)
+def get_model():
+    """Load the trained model once, on the first inference request."""
+    if not os.path.isfile(MODEL_PATH):
+        raise RuntimeError(f"Model file not found: {MODEL_PATH}")
+    return load_model(MODEL_PATH)
 
-print(f"Loading model from: {MODEL_PATH}")
-print(f"Model exists: {os.path.exists(MODEL_PATH)}")
 
-model = load_model(MODEL_PATH)
+def predict_image(image: np.ndarray) -> tuple[str, float, float]:
+    """Preprocess a decoded BGR image and return label, confidence, and score."""
+    if image is None or image.size == 0:
+        raise ValueError("The uploaded file is not a valid image.")
 
-# --------------------------------
-# Prediction Function
-# --------------------------------
-def predict_image(image):
+    rgb_image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+    resized_image = cv2.resize(rgb_image, (128, 128))
+    processed_image = preprocess_input(resized_image.astype(np.float32))
+    batch = np.expand_dims(processed_image, axis=0)
 
-    image = cv2.cvtColor(
-        image,
-        cv2.COLOR_BGR2RGB
-    )
+    score = float(get_model().predict(batch, verbose=0)[0][0])
+    score = min(max(score, 0.0), 1.0)
 
-    image = cv2.resize(
-        image,
-        (128, 128)
-    )
-
-    image = preprocess_input(
-        image.astype(np.float32)
-    )
-
-    image = np.expand_dims(
-        image,
-        axis=0
-    )
-
-    score = float(
-        model.predict(
-            image,
-            verbose=0
-        )[0][0]
-    )
-
-    prediction = (
-        "REAL"
-        if score >= 0.5
-        else "FAKE"
-    )
-
-    confidence = round(
-        max(score, 1 - score) * 100,
-        2
-    )
-
+    prediction = "REAL" if score >= 0.5 else "FAKE"
+    confidence = round(max(score, 1.0 - score) * 100, 2)
     return prediction, confidence, score
 
 
-# --------------------------------
-# Prediction Endpoint
-# --------------------------------
+@app.get("/")
+def root():
+    return {"message": "TruthScan AI API is running"}
+
+
+@app.get("/health")
+def health():
+    return {
+        "status": "ok",
+        "model_available": os.path.isfile(MODEL_PATH),
+    }
+
+
 @app.post("/predict")
-async def predict(
-    file: UploadFile = File(...)
-):
+async def predict(file: UploadFile = File(...)):
+    """Classify one uploaded image. Files are size-limited before decoding."""
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="A filename is required.")
 
-    contents = await file.read()
+    contents = await file.read(MAX_UPLOAD_BYTES + 1)
+    if not contents:
+        raise HTTPException(status_code=400, detail="The uploaded file is empty.")
+    if len(contents) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=f"Image exceeds the {MAX_UPLOAD_BYTES // (1024 * 1024)} MB upload limit.",
+        )
 
-    nparr = np.frombuffer(
-        contents,
-        np.uint8
-    )
-
-    image = cv2.imdecode(
-        nparr,
-        cv2.IMREAD_COLOR
-    )
-
+    encoded = np.frombuffer(contents, dtype=np.uint8)
+    image = cv2.imdecode(encoded, cv2.IMREAD_COLOR)
     if image is None:
-        return {
-            "error": "Invalid image"
-        }
+        raise HTTPException(
+            status_code=415,
+            detail="Unsupported or invalid image. Upload a valid JPEG, PNG, or WebP image.",
+        )
 
-    prediction, confidence, score = predict_image(
-        image
-    )
+    try:
+        prediction, confidence, score = predict_image(image)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail="The classification model is unavailable.") from exc
 
     return {
         "prediction": prediction,
         "confidence": confidence,
         "raw_score": round(score, 6),
         "real_probability": round(score * 100, 2),
-        "fake_probability": round((1 - score) * 100, 2)
-    }
-
-
-# --------------------------------
-# Health Check
-# --------------------------------
-@app.get("/")
-def root():
-    return {
-        "message": "Deepfake Detection API Running"
+        "fake_probability": round((1 - score) * 100, 2),
     }
